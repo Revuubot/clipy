@@ -186,6 +186,12 @@ export interface LocalModelProgressDto {
 }
 
 export const EVENT_LOCAL_MODEL_PROGRESS = "local-model-progress";
+export const LOCAL_MODEL_DOWNLOAD_CANCELLED = "The download was cancelled.";
+
+export function isLocalModelDownloadCancelled(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return message === LOCAL_MODEL_DOWNLOAD_CANCELLED;
+}
 
 export function getLocalSettings(): Promise<LocalSettingsDto> {
   return invoke<LocalSettingsDto>("get_local_settings");

@@ -211,6 +211,9 @@ mod downloads {
             },
             &cancel,
         );
+        // Removed before the event and answer go out, so `local_model_status`
+        // and any call that arrives after see the finished state at once.
+        JOBS.lock().remove(&model);
         let outcome = match result {
             Ok(_) => {
                 let _ = app.emit(
@@ -222,11 +225,14 @@ mod downloads {
             Err(error) => {
                 // Download errors name the model and what went wrong, never a
                 // response body; nothing here is a key.
+                let cancelled = matches!(error, SttError::Cancelled);
                 let message = match error {
                     SttError::Cancelled => "The download was cancelled.".to_string(),
                     other => other.to_string(),
                 };
-                tracing::warn!(model = model.id(), "model download failed: {message}");
+                if !cancelled {
+                    tracing::warn!(model = model.id(), "model download failed: {message}");
+                }
                 let _ = app.emit(
                     EVENT_LOCAL_MODEL_PROGRESS,
                     LocalModelProgressDto::failed(model, message.clone()),
@@ -234,9 +240,6 @@ mod downloads {
                 Err(message)
             }
         };
-        // Removed before the answer goes out, so a call that arrives after
-        // it starts afresh (and finds the model installed at once).
-        JOBS.lock().remove(&model);
         let _ = tx.send(Some(outcome));
     }
 }
